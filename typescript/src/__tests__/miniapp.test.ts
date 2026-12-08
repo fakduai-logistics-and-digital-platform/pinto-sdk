@@ -99,6 +99,26 @@ describe('PintoMiniApp - init', () => {
     expect(pinto.getRegistration()?.name).toBe('Shop Mini App')
   })
 
+  it('environment: development points the lookup at the dev Workers backend', async () => {
+    const fetchMock = mockLookup(registration())
+    const pinto = createPintoMiniApp()
+
+    await pinto.init({ appId: APP_ID, mock: true, environment: 'development' })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `https://developers-pinto-backend.pinto-thai.workers.dev/api/v1/mini-apps/lookup/${APP_ID}`
+    )
+  })
+
+  it('apiBaseUrl overrides the environment host', async () => {
+    const fetchMock = mockLookup(registration())
+    const pinto = createPintoMiniApp()
+
+    await pinto.init({ appId: APP_ID, mock: true, environment: 'development', apiBaseUrl: 'https://portal.test' })
+
+    expect(fetchMock).toHaveBeenCalledWith(`https://portal.test/api/v1/mini-apps/lookup/${APP_ID}`)
+  })
+
   it('fails loudly when the app id cannot be resolved', async () => {
     mockLookup(null, 404)
     const pinto = createPintoMiniApp()
