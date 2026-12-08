@@ -16,8 +16,24 @@ import type {
   ScanCodeResult,
 } from './miniapp-types.js'
 
-const DEFAULT_API_BASE_URL = 'https://developers.pinto-app.com'
-const DEFAULT_SSO_BASE_URL = 'https://api.pinto-app.com'
+/**
+ * Default hosts per environment. `environment` (default 'production') picks the
+ * pair; `apiBaseUrl` / `ssoBaseUrl` on init() override either one. The dev
+ * registry lives on the Workers backend, not developers.pinto-app.com — that
+ * host is the dev portal SPA and does not serve the lookup API.
+ */
+const ENV_HOSTS = {
+  production: { api: 'https://developers.pinto-app.com', sso: 'https://api.pinto-app.com' },
+  development: { api: 'https://developers-pinto-backend.pinto-thai.workers.dev', sso: 'https://api-dev.pinto-app.com' },
+} as const
+
+function resolveApiBase(options: MiniAppInitOptions): string {
+  return (options.apiBaseUrl || ENV_HOSTS[options.environment ?? 'production'].api).replace(/\/+$/, '')
+}
+
+function resolveSsoBase(options: MiniAppInitOptions): string {
+  return (options.ssoBaseUrl || ENV_HOSTS[options.environment ?? 'production'].sso).replace(/\/+$/, '')
+}
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0'])
 
@@ -82,7 +98,7 @@ export class PintoMiniApp {
   }
 
   private async fetchRegistration(options: MiniAppInitOptions): Promise<MiniAppRegistration> {
-    const base = (options.apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '')
+    const base = resolveApiBase(options)
     const url = `${base}/api/v1/mini-apps/lookup/${encodeURIComponent(options.appId)}`
 
     let res: Response
@@ -226,6 +242,19 @@ export class PintoMiniApp {
     await this.getAuth().loginWithRedirect({
       scope: options.scope ?? this.getGrantedScopes(),
     })
+  }
+
+  /**
+   * Complete an external-browser login: exchange the `?code` on the redirect page
+   * for a session. No-op inside the Pinto client, where the shell owns the session.
+   * Call it on load whenever the URL carries a `code` query parameter.
+   */
+  async handleLoginCallback(callbackUrl?: string): Promise<void> {
+    this.assertReady()
+    if (this.bridgeAnswersIdentity) return
+
+    await this.getAuth().handleRedirectCallback(callbackUrl)
+    this.cachedLoggedIn = true
   }
 
   async logout(): Promise<void> {
@@ -401,7 +430,7 @@ export class PintoMiniApp {
       return this.bridge!.call<FriendshipResult>('getFriendship', { botId })
     }
 
-    const base = (this.options!.apiBaseUrl || DEFAULT_API_BASE_URL).replace(/\/+$/, '')
+    const base = resolveApiBase(this.options!)
     const token = await this.getAuth().getAccessToken()
     if (!token) {
       throw new PintoAuthError('No Pinto session. Call pinto.login() before checking friendship.')
@@ -431,8 +460,8 @@ export class PintoMiniApp {
     if (!this.auth) {
       this.auth = new PintoAuth({
         clientId: this.options!.appId,
-        redirectUri: typeof window === 'undefined' ? '' : (window.location?.href ?? ''),
-        ssoBaseUrl: DEFAULT_SSO_BASE_URL,
+        redirectUri: this.options!.redirectUri ?? (typeof window === 'undefined' ? '' : (window.location?.href ?? '')),
+        ssoBaseUrl: resolveSsoBase(this.options!),
         scope: this.getGrantedScopes(),
       })
     }

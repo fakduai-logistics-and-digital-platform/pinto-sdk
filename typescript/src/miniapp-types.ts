@@ -76,10 +76,26 @@ export interface BridgeResponse<T = unknown> {
 export interface MiniAppInitOptions {
   appId: string
   /**
+   * Which Pinto environment the Mini App is registered in. Picks default hosts
+   * for both the Developer Portal API and the OAuth SSO:
+   *   - 'production'  → developers.pinto-app.com / api.pinto-app.com
+   *   - 'development' → developers-pinto-backend.pinto-thai.workers.dev / api-dev.pinto-app.com
+   * Defaults to 'production'. `apiBaseUrl` / `ssoBaseUrl` override it per-host.
+   */
+  environment?: 'production' | 'development'
+  /**
    * Developer Portal API base. The SDK calls `/api/v1/mini-apps/lookup/:app_id`
    * during init to resolve the registration and its granted scopes.
+   * Overrides the host chosen by `environment`.
    */
   apiBaseUrl?: string
+  /**
+   * OAuth SSO base for login() in an external browser. Overrides the host chosen
+   * by `environment` (production → api.pinto-app.com, development → api-dev.pinto-app.com).
+   */
+  ssoBaseUrl?: string
+  /** OAuth redirect_uri for login(). Defaults to the current page URL. */
+  redirectUri?: string
   /** Force the mock bridge on, regardless of environment detection. */
   mock?: boolean
   /** Profile returned by the mock bridge while developing on a desktop browser. */
