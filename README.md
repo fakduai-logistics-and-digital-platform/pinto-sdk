@@ -137,6 +137,40 @@ if verify_webhook_secret(header_secret, "WEBHOOK_SECRET"):
 
 ---
 
+### 4. เลือก Environment และดึงข้อมูล Mini App
+
+#### 🔹 TypeScript / Browser (ตั้งแต่ 0.3.0)
+```ts
+import { miniApp } from 'pinto-sdk'
+
+await miniApp.init({ appId: 'pinto-app_xxxxxxxx', environment: 'development' })
+console.log(miniApp.getRegistration()?.name, miniApp.getGrantedScopes())
+```
+
+#### 🔹 Golang (ตั้งแต่ v0.2.0)
+```go
+client, _ := pinto.New(pinto.Config{
+    ClientID:    "pinto-app_xxxxxxxx",
+    RedirectURI: "http://localhost:8080/auth/callback",
+    Environment: pinto.EnvironmentDevelopment,
+})
+app, _ := client.GetMiniApp(ctx, "")
+```
+
+#### 🔹 Python (ตั้งแต่ 0.2.0)
+```python
+auth = PintoAuth(
+    client_id="pinto-app_xxxxxxxx",
+    redirect_uri="http://localhost:5000/auth/callback",
+    environment="development",
+)
+app = auth.get_mini_app()
+```
+
+> ⚠️ ตอนนี้ lookup ใช้ได้เฉพาะ `development` ฝั่ง production ยังไม่เปิด API นี้ และจะได้ error กลับมา
+
+---
+
 ## 📁 โครงสร้างโปรเจกต์ (Monorepo Directory)
 
 ```text

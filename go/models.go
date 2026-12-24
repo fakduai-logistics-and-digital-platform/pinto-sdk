@@ -7,9 +7,19 @@ type Config struct {
 	ClientID     string
 	ClientSecret string
 	RedirectURI  string
-	SSOBaseURL   string // defaults to https://api.pinto-app.com
+	SSOBaseURL   string // overrides the SSO host chosen by Environment
 	HTTPTimeout  time.Duration
+	Environment  Environment // defaults to EnvironmentProduction
+	APIBaseURL   string      // overrides the Developer Portal host chosen by Environment
 }
+
+// Environment selects the default Pinto hosts
+type Environment string
+
+const (
+	EnvironmentProduction  Environment = "production"
+	EnvironmentDevelopment Environment = "development"
+)
 
 // AuthorizeURLResult contains the generated authorization URL and the PKCE verifier to store
 type AuthorizeURLResult struct {
@@ -43,6 +53,20 @@ type UserProfile struct {
 	Name    string `json:"name,omitempty"`
 	Email   string `json:"email,omitempty"`
 	Picture string `json:"picture,omitempty"`
+}
+
+// MiniAppRegistration represents a Mini App as returned by the Developer Portal lookup endpoint
+type MiniAppRegistration struct {
+	AppID          string   `json:"app_id"`
+	Name           string   `json:"name"`
+	Description    string   `json:"description,omitempty"`
+	IconURL        string   `json:"icon_url,omitempty"`
+	EndpointURL    string   `json:"endpoint_url"`
+	DevelopingURL  string   `json:"developing_url,omitempty"`
+	BotID          string   `json:"bot_id,omitempty"`
+	Scopes         []string `json:"scopes"`
+	AllowedDomains []string `json:"allowed_domains"`
+	IsActive       bool     `json:"is_active"`
 }
 
 // WebhookSender represents the message sender in a webhook event

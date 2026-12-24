@@ -1,5 +1,5 @@
-from dataclasses import dataclass
-from typing import Optional, Dict, Any
+from dataclasses import dataclass, field
+from typing import Optional, Dict, Any, List
 
 @dataclass
 class AuthorizeURLResult:
@@ -23,6 +23,21 @@ class UserProfile:
     name: Optional[str] = None
     email: Optional[str] = None
     picture: Optional[str] = None
+    raw: Optional[Dict[str, Any]] = None
+
+@dataclass
+class MiniAppRegistration:
+    """Mini App registration as returned by the Developer Portal lookup endpoint."""
+    app_id: str
+    name: str
+    endpoint_url: str
+    description: Optional[str] = None
+    icon_url: Optional[str] = None
+    developing_url: Optional[str] = None
+    bot_id: Optional[str] = None
+    scopes: List[str] = field(default_factory=list)
+    allowed_domains: List[str] = field(default_factory=list)
+    is_active: bool = False
     raw: Optional[Dict[str, Any]] = None
 
 @dataclass

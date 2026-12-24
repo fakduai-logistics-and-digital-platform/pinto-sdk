@@ -6,6 +6,7 @@ from .auth import PintoAuth
 from .errors import PintoError, PintoOAuthError
 from .models import (
     AuthorizeURLResult,
+    MiniAppRegistration,
     TokenResponse,
     UserProfile,
     WebhookEvent,
@@ -31,6 +32,7 @@ __all__ = [
     "PintoError",
     "PintoOAuthError",
     "AuthorizeURLResult",
+    "MiniAppRegistration",
     "TokenResponse",
     "UserProfile",
     "WebhookEvent",

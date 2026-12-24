@@ -9,7 +9,7 @@ Official Go SDK for **Pinto Developer Platform & Pinto SSO (OAuth 2.0 + PKCE)**.
 ## 📦 Installation
 
 ```bash
-go get github.com/pinto-app/pinto-sdk-go
+go get github.com/fakduai-logistics-and-digital-platform/pinto-sdk/go
 ```
 
 ---
@@ -19,13 +19,13 @@ go get github.com/pinto-app/pinto-sdk-go
 ### 1. Initialize Client
 
 ```go
-import "github.com/pinto-app/pinto-sdk-go"
+import pinto "github.com/fakduai-logistics-and-digital-platform/pinto-sdk/go"
 
 client, err := pinto.New(pinto.Config{
     ClientID:     "pinto-app_xxxxxxxxxxxx",
     ClientSecret: "optional_secret_here",
     RedirectURI:  "http://localhost:8080/auth/callback",
-    // SSOBaseURL: "https://api-dev.pinto-app.com", // For dev environment
+    // Environment: pinto.EnvironmentDevelopment, // ใช้ host ฝั่ง dev ทั้ง SSO และ Developer Portal
 })
 ```
 
@@ -105,6 +105,52 @@ e.POST("/webhook", func(c echo.Context) error {
     return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
 })
 ```
+
+---
+
+### 5. Mini App Lookup
+
+```go
+app, err := client.GetMiniApp(ctx, "") // "" = ใช้ ClientID หรือส่ง app ID อื่นก็ได้
+if err != nil {
+    return err
+}
+fmt.Println(app.Name, app.Scopes, app.IsActive)
+```
+
+> ⚠️ ตอนนี้ lookup ใช้ได้เฉพาะ `development` ฝั่ง production ยังไม่เปิด API นี้ และจะได้ error กลับมา
+
+---
+
+## 🌐 Environment
+
+```go
+client, err := pinto.New(pinto.Config{
+    ClientID:    "pinto-app_xxxxxxxxxxxx",
+    RedirectURI: "http://localhost:8080/auth/callback",
+    Environment: pinto.EnvironmentDevelopment,
+})
+```
+
+| Environment | SSO | Developer Portal API |
+|---|---|---|
+| `production` (ค่าเริ่มต้น) | `https://api.pinto-app.com` | `https://developers.pinto-app.com` |
+| `development` | `https://api-dev.pinto-app.com` | `https://developers-pinto-backend.pinto-thai.workers.dev` |
+
+ถ้าต้องการเปลี่ยนแค่ host เดียว ใช้ `SSOBaseURL` หรือ `APIBaseURL` ซึ่งจะทับค่าจาก `Environment`
+
+---
+
+## ⬆️ อัปเดตจาก v0.1.0 เป็น v0.2.0
+
+```bash
+go get github.com/fakduai-logistics-and-digital-platform/pinto-sdk/go@v0.2.0
+```
+
+โค้ดเดิมใช้ต่อได้โดยไม่ต้องแก้
+
+- เพิ่ม `Config.Environment` และ `Config.APIBaseURL`
+- เพิ่ม `client.GetMiniApp()` ซึ่งคืนค่าเป็น `*MiniAppRegistration`
 
 ---
 

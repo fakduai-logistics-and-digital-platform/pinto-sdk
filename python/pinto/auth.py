@@ -5,8 +5,23 @@ import urllib.error
 from typing import Optional, List, Union, Dict, Any
 
 from .errors import PintoError, PintoOAuthError
-from .models import AuthorizeURLResult, TokenResponse, UserProfile
+from .models import AuthorizeURLResult, MiniAppRegistration, TokenResponse, UserProfile
 from .pkce import generate_code_verifier, compute_code_challenge, generate_random_string
+
+# Cloudflare in front of the Pinto hosts blocks urllib's default User-Agent (error 1010).
+USER_AGENT = "pinto-sdk-python"
+
+# Default hosts per environment, matching ENV_HOSTS in the TypeScript SDK.
+ENV_HOSTS = {
+    "production": {
+        "api": "https://developers.pinto-app.com",
+        "sso": "https://api.pinto-app.com",
+    },
+    "development": {
+        "api": "https://developers-pinto-backend.pinto-thai.workers.dev",
+        "sso": "https://api-dev.pinto-app.com",
+    },
+}
 
 class PintoAuth:
     """Pinto OAuth 2.0 & SSO Client for Python Backend."""
@@ -16,18 +31,30 @@ class PintoAuth:
         client_id: str,
         redirect_uri: str,
         client_secret: Optional[str] = None,
-        sso_base_url: str = "https://api.pinto-app.com",
+        sso_base_url: Optional[str] = None,
         timeout: float = 15.0,
+        environment: str = "production",
+        api_base_url: Optional[str] = None,
     ):
+        """
+        environment ("production" or "development") picks the default hosts;
+        sso_base_url and api_base_url each override one of them.
+        """
         if not client_id:
             raise PintoError("client_id is required")
         if not redirect_uri:
             raise PintoError("redirect_uri is required")
+        if environment not in ENV_HOSTS:
+            raise PintoError(
+                f"environment must be 'production' or 'development', got {environment!r}"
+            )
 
+        hosts = ENV_HOSTS[environment]
         self.client_id = client_id
         self.client_secret = client_secret
         self.redirect_uri = redirect_uri
-        self.sso_base_url = sso_base_url.rstrip("/")
+        self.sso_base_url = (sso_base_url or hosts["sso"]).rstrip("/")
+        self.api_base_url = (api_base_url or hosts["api"]).rstrip("/")
         self.timeout = timeout
 
     def build_authorize_url(
@@ -104,6 +131,7 @@ class PintoAuth:
             headers={
                 "Content-Type": "application/x-www-form-urlencoded",
                 "Accept": "application/json",
+                "User-Agent": USER_AGENT,
             },
             method="POST",
         )
@@ -147,6 +175,7 @@ class PintoAuth:
             headers={
                 "Authorization": f"Bearer {access_token}",
                 "Accept": "application/json",
+                "User-Agent": USER_AGENT,
             },
             method="GET",
         )
@@ -188,6 +217,7 @@ class PintoAuth:
             headers={
                 "Content-Type": "application/x-www-form-urlencoded",
                 "Accept": "application/json",
+                "User-Agent": USER_AGENT,
             },
             method="POST",
         )
@@ -204,3 +234,40 @@ class PintoAuth:
                 )
         except Exception as e:
             raise PintoError(f"Refresh token failed: {e}")
+
+    def get_mini_app(self, app_id: Optional[str] = None) -> MiniAppRegistration:
+        """Look up a Mini App registration and its scopes (defaults to client_id)."""
+        app_id = app_id or self.client_id
+        url = f"{self.api_base_url}/api/v1/mini-apps/lookup/{urllib.parse.quote(app_id, safe='')}"
+        req = urllib.request.Request(
+            url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as response:
+                body = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            raise PintoError(f"Mini App '{app_id}' could not be resolved (HTTP {e.code})")
+        except ValueError:
+            raise PintoError(f"Mini App lookup at {self.api_base_url} did not return JSON")
+        except Exception as e:
+            raise PintoError(f"Mini App lookup failed: {e}")
+
+        data = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(data, dict) or not body.get("ok"):
+            error = body.get("error") if isinstance(body, dict) else None
+            raise PintoError(error or f"Mini App '{app_id}' could not be resolved")
+
+        return MiniAppRegistration(
+            app_id=data.get("app_id", ""),
+            name=data.get("name", ""),
+            endpoint_url=data.get("endpoint_url", ""),
+            description=data.get("description"),
+            icon_url=data.get("icon_url"),
+            developing_url=data.get("developing_url"),
+            bot_id=data.get("bot_id"),
+            scopes=data.get("scopes") or [],
+            allowed_domains=data.get("allowed_domains") or [],
+            is_active=bool(data.get("is_active")),
+            raw=data,
+        )

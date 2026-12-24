@@ -133,6 +133,50 @@ await pinto.logout()
 
 ---
 
+## 📱 Mini App
+
+ใช้ `miniApp` แทน `PintoAuth` เมื่อทำ Mini App ที่ลงทะเบียนไว้ใน Developer Portal
+
+> `environment` และ `handleLoginCallback()` ใช้ได้ตั้งแต่เวอร์ชัน **0.3.0** ใน 0.2.0 ยังไม่มี
+
+```ts
+import { miniApp } from 'pinto-sdk'
+
+await miniApp.init({
+  appId: 'pinto-app_xxxxxxxxxxxx',
+  environment: 'development',                    // ค่าเริ่มต้นคือ 'production'
+  redirectUri: window.location.origin + '/',     // ต้องตรงกับที่ลงทะเบียนไว้
+  mock: false,                                   // บน localhost จะเปิด mock ให้เอง ถ้าจะ login จริงต้องปิด
+})
+
+// กลับมาจากหน้า login: แลก code แล้วลบออกจาก URL กัน reload ซ้ำ
+if (new URLSearchParams(location.search).has('code')) {
+  await miniApp.handleLoginCallback()
+  history.replaceState(null, '', location.pathname)
+}
+
+if (await miniApp.checkLoggedIn()) {
+  const profile = await miniApp.getProfile()     // ต้องมี scope 'profile'
+  console.log(profile.displayName)
+} else {
+  await miniApp.login()                          // ผูกกับปุ่มจะดีกว่าเรียกทันที
+}
+```
+
+| Environment | SSO | Developer Portal API |
+|---|---|---|
+| `production` (ค่าเริ่มต้น) | `https://api.pinto-app.com` | `https://developers.pinto-app.com` |
+| `development` | `https://api-dev.pinto-app.com` | `https://developers-pinto-backend.pinto-thai.workers.dev` |
+
+ถ้าต้องการเปลี่ยนแค่ host เดียว ใช้ `ssoBaseUrl` หรือ `apiBaseUrl` ซึ่งจะทับค่าจาก `environment`
+
+**ข้อจำกัดตอนนี้**
+
+- `init()` ใช้ได้เฉพาะ `development` ฝั่ง production ยังไม่เปิด API สำหรับ lookup
+- `sendMessages()`, `shareTargetPicker()` และ `scanCode()` เรียกได้เฉพาะในแอป Pinto และตอนนี้ยังใช้ผ่าน SDK ไม่ได้ เพราะรูปแบบข้อความของ bridge ใน SDK กับในแอปยังไม่ตรงกัน
+
+---
+
 ## 🛠️ Low-Level PKCE Helpers (หากต้องการคำนวณเอง)
 
 หากคุณต้องการคำนวณ PKCE ด้วยตัวเอง สามารถเรียกใช้ฟังก์ชัน utility ได้โดยตรง:
