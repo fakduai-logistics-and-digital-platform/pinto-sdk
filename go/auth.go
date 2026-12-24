@@ -26,10 +26,18 @@ func New(cfg Config) (*Client, error) {
 	if strings.TrimSpace(cfg.RedirectURI) == "" {
 		return nil, errors.New("pinto: RedirectURI is required")
 	}
+	ssoHost, apiHost, err := environmentHosts(cfg.Environment)
+	if err != nil {
+		return nil, err
+	}
 	if cfg.SSOBaseURL == "" {
-		cfg.SSOBaseURL = "https://api.pinto-app.com"
+		cfg.SSOBaseURL = ssoHost
+	}
+	if cfg.APIBaseURL == "" {
+		cfg.APIBaseURL = apiHost
 	}
 	cfg.SSOBaseURL = strings.TrimRight(cfg.SSOBaseURL, "/")
+	cfg.APIBaseURL = strings.TrimRight(cfg.APIBaseURL, "/")
 
 	timeout := cfg.HTTPTimeout
 	if timeout <= 0 {

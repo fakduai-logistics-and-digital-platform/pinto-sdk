@@ -25,7 +25,7 @@ auth = PintoAuth(
     client_id="pinto-app_xxxxxxxxxxxx",
     client_secret="optional_client_secret",
     redirect_uri="http://localhost:5000/auth/callback",
-    # sso_base_url="https://api-dev.pinto-app.com", # For dev environment
+    # environment="development",  # ใช้ host ฝั่ง dev ทั้ง SSO และ Developer Portal
 )
 ```
 
@@ -94,6 +94,48 @@ async def webhook(request: Request):
 
     return {"status": "ok"}
 ```
+
+---
+
+### 5. Mini App Lookup
+
+```python
+from pinto import PintoError
+
+try:
+    app = auth.get_mini_app()  # ค่าเริ่มต้นใช้ client_id หรือส่ง app_id อื่นก็ได้
+except PintoError as e:
+    print("lookup failed:", e)
+else:
+    print(app.name, app.scopes, app.is_active)
+```
+
+> ⚠️ ตอนนี้ lookup ใช้ได้เฉพาะ `development` ฝั่ง production ยังไม่เปิด API นี้ และจะได้ error กลับมา
+
+---
+
+## 🌐 Environment
+
+```python
+auth = PintoAuth(client_id="...", redirect_uri="...", environment="development")
+```
+
+| Environment | SSO | Developer Portal API |
+|---|---|---|
+| `production` (ค่าเริ่มต้น) | `https://api.pinto-app.com` | `https://developers.pinto-app.com` |
+| `development` | `https://api-dev.pinto-app.com` | `https://developers-pinto-backend.pinto-thai.workers.dev` |
+
+ถ้าต้องการเปลี่ยนแค่ host เดียว ใช้ `sso_base_url` หรือ `api_base_url` ซึ่งจะทับค่าจาก `environment`
+
+---
+
+## ⬆️ อัปเดตจาก 0.1.0 เป็น 0.2.0
+
+โค้ดเดิมใช้ต่อได้โดยไม่ต้องแก้
+
+- เพิ่ม `environment` และ `api_base_url`
+- เพิ่ม `get_mini_app()` ซึ่งคืนค่าเป็น `MiniAppRegistration`
+- แก้ปัญหา login, userinfo และ refresh โดน Cloudflare บล็อก (HTTP 403, error 1010) **ผู้ใช้ 0.1.0 ควรอัปเดต**
 
 ---
 
